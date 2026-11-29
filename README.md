@@ -134,3 +134,7 @@ bun run dev
 ## Implementation status
 
 The project contains the application structure, interface components and service/endpoint scaffolding. The calculation logic, frontend-backend integration and complete results presentation still require implementation.
+
+## License
+
+This project is released under the [Beerware License](LICENSE).
