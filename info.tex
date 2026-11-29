@@ -1,0 +1,96 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[polish, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{polish}
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\section*{1. Proces (beczka z piwem)}
+\begin{align}
+    \frac{dCO_2}{dt} &= \mu_X \cdot CO_2 && \text{-- produkcja dwutlenku węgla} \\[1ex]
+    \frac{dVDK}{dt} &= k_V \cdot \mu_X \cdot CO_2 - r_{VDK} \cdot VDK && \text{-- synteza i redukcja diketonów (VDK)} \\[1ex]
+    \mu_{max} &= a \cdot \ln(T) + b && \text{-- zależność maks. metabolizmu od temp.} \\[1ex]
+    r_{VDK} &= c \cdot T^2 + d \cdot T + e && \text{-- zależność tempa redukcji VDK od temp.} \\[1ex]
+    \mu_X &= \mu_{max} \cdot \left( \frac{S}{K_S + S} \right) \cdot \left( 1 - \frac{CO_2}{Cp_{max} \cdot S_0} \right) && \text{-- rzeczywiste tempo wzrostu drożdży}
+\end{align}
+
+\section*{2. Układ pomiarowy}
+\begin{align}
+    S &= S_0 - k_S \cdot CO_2 && \text{-- wirtualny czujnik ubytku cukrów} \\[1ex]
+    E &= E_0 + k_E \cdot CO_2 && \text{-- wirtualny czujnik stężenia alkoholu}
+\end{align}
+
+\section*{3. Urządzenie sterujące}
+\begin{align}
+    e(n) &= T_{zadana}(n) - T(n) && \text{-- obliczenie uchybu regulacji} \\[1ex]
+    u(n) &= k_p \left( e(n) + \frac{T_p}{T_i} \sum_{k=0}^{n} e(k) \right) && \text{-- wyliczenie sygnału z regulatora PI}
+\end{align}
+
+\section*{4. Układ wykonawczy}
+\begin{align}
+    Q_g(n) &= Q_{g,max} \cdot \left( \frac{u(n)}{u_{max}} \right) && \text{-- sterowanie wydatkiem chłodziwa}
+\end{align}
+
+\section*{5. Inne (Inicjalizacja i Receptury)}
+\begin{align}
+    E_0 &= 0 && \text{-- początkowe stężenie alkoholu} \\[1ex]
+    S_0 &\in \{72.0, 88.0, 120.0\} \text{ g/L} && \text{-- początkowe stężenie cukru (rodzaj piwa)}
+\end{align}
+
+\vspace{1cm}
+\newpage
+\subsection*{Słownik wielkości i stałych referencyjnych}
+
+\begin{table}[h]
+    \centering
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{lllc}
+        \toprule
+        \textbf{Symbol} & \textbf{Opis wielkości} & \textbf{Jednostka} & \textbf{Wartość domyślna} \\
+        \midrule
+        $CO_2$ & Objętość dwutlenku węgla & $L$ & \textit{Zmienna stanu} \\
+        $VDK$ & Stężenie diketonów wicynalnych & $ppm$ & \textit{Zmienna stanu} \\
+        $S$ & Stężenie cukrów & $g/L$ & \textit{Równanie alg.} \\
+        $E$ & Stężenie etanolu & $g/L$ & \textit{Równanie alg.} \\
+        $T$ & Temperatura brzeczki & $^\circ C$ & \textit{Zmienna wejściowa} \\
+        $S_0$ & Początkowe stężenie cukru & $g/L$ & \textit{Inicjalizacyjna} \\
+        $E_0$ & Początkowe stężenie etanolu & $g/L$ & $0.0$ \\
+        \midrule
+        $k_S$ & Współczynnik ubytku cukru & $gS/L_{CO_2}$ & $0.372$ \\
+        $k_E$ & Współczynnik przyrostu etanolu & $gE/L_{CO_2}$ & $0.162$ \\
+        $K_S$ & Współczynnik nasycenia substratem & $g/L$ & $12.0$ \\
+        $Cp_{max}$ & Pojemność produkcyjna (carrying) & $L/g$ & $2.18$ \\
+        $k_V$ & Współczynnik wydajności VDK & $ppm/L$ & $0.0174$ \\
+        $a$ & Współczynnik dla $\mu_{max}$ & $h^{-1}$ & $1.41$ \\
+        $b$ & Współczynnik dla $\mu_{max}$ & $h^{-1}$ & $-3.89$ \\
+        $c$ & Współczynnik dla $r_{VDK}$ & $^\circ C^{-2} h^{-1}$ & $-0.0003$ \\
+        $d$ & Współczynnik dla $r_{VDK}$ & $^\circ C^{-1} h^{-1}$ & $0.016$ \\
+        $e$ & Współczynnik dla $r_{VDK}$ & $h^{-1}$ & $-0.175$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\vspace{1cm}
+
+\begin{table}[h]
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{p{3.6cm} p{3.2cm} p{3.2cm} p{4.2cm}}
+        \toprule
+        \textbf{Rodzaj piwa} & \textbf{Początkowy} \newline \textbf{cukier ($S_0$)} & \textbf{Szacowany} \newline \textbf{maks. $CO_2$} & \textbf{Szacowany końcowy} \newline \textbf{etanol ($E$)} \\
+        \midrule
+        \textbf{Lekkie} \newline (np. $\sim10^\circ$ Blg) & $72.0 \text{ g/L}$ & $\approx 193.5 \text{ L}$ & $\approx 31.3 \text{ g/L}$ \newline (ok. $4.0\%$ obj.) \\
+        \textbf{Średnie} \newline (np. $\sim12^\circ$ Blg) & $88.0 \text{ g/L}$ & $\approx 236.5 \text{ L}$ & $\approx 38.3 \text{ g/L}$ \newline (ok. $4.8\%$ obj.) \\
+        \textbf{Mocne} \newline (np. $\sim16^\circ$ Blg) & $120.0 \text{ g/L}$ & $\approx 322.5 \text{ L}$ & $\approx 52.2 \text{ g/L}$ \newline (ok. $6.6\%$ obj.) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\end{document}
+
