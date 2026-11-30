@@ -1,3 +1,3 @@
 export function FermentationProcess() {
-  return null
+  return null;
 }
