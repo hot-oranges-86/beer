@@ -1,6 +1,6 @@
-def calculate_coolant_flow(control_output: float, parameters: dict[str, float]) -> float:
+def calculate_actuator_power(control_output: float, parameters: dict[str, float]) -> float:
     maximum_output = parameters["u_max"]
-    if maximum_output == 0:
-        raise ValueError("u_max must not be zero.")
-
-    return parameters["qg_max"] * (control_output / maximum_output)
+    bounded_output = min(max(control_output, -maximum_output), maximum_output)
+    if bounded_output >= 0:
+        return parameters["qh_max"] * bounded_output / maximum_output
+    return parameters["qg_max"] * bounded_output / maximum_output
