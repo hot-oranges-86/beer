@@ -1,1 +1,0 @@
-"""Measurement and telemetry schemas."""
