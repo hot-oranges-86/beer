@@ -17,32 +17,23 @@ interface RecipeSetupProps {
   error: string | null;
 }
 
-function BeerGlassIcon() {
+function BeerIcon() {
   return (
     <svg
       aria-hidden="true"
       className="h-7 w-7"
-      viewBox="0 0 24 24"
       fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
     >
-      <path
-        d="M6 4h12l-1.3 16H7.3L6 4Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M6.5 9.5c2.2-1.4 3.2 1.4 5.5 0s3.3 1.4 5.5 0"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M9 2.8c.5-1 1.5-1 2 0m3-1c.5-1 1.5-1 2 0"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
+      <path d="M17 11h1a3 3 0 0 1 0 6h-1" />
+      <path d="M9 12v6" />
+      <path d="M13 12v6" />
+      <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z" />
+      <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
     </svg>
   );
 }
@@ -69,7 +60,7 @@ export function RecipeSetup({
           </h2>
         </div>
         <span className="rounded-full bg-accent p-3 text-accent-foreground">
-          <BeerGlassIcon />
+          <BeerIcon />
         </span>
       </div>
 
@@ -93,7 +84,7 @@ export function RecipeSetup({
                     : "border-border bg-muted text-muted-foreground group-hover:border-primary group-hover:text-primary"
                 }`}
               >
-                <BeerGlassIcon />
+                <BeerIcon />
               </span>
               <span
                 className={`text-sm font-semibold ${selected ? "text-foreground" : "text-secondary-foreground"}`}

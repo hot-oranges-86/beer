@@ -1,3 +1,4 @@
+import { BarrelIcon } from "../icons/BarrelIcon";
 import { useTheme } from "../../context/ThemeContext";
 
 export type ApiStatus = "connecting" | "connected" | "unavailable";
@@ -62,6 +63,7 @@ export function Header({ apiStatus }: HeaderProps) {
           className="site-brand"
           href="#"
         >
+          <BarrelIcon className="h-5 w-5 shrink-0 text-primary" />
           <span className="site-brand__name">
             Beczka w domu<span className="text-primary">.pl</span>
           </span>
