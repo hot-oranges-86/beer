@@ -1,20 +1,20 @@
-import { lazy, Suspense, useState } from "react";
-import { useTheme } from "../../context/ThemeContext";
+import { lazy, Suspense, useState } from 'react';
+import { useTheme } from '../../context/ThemeContext';
 import type {
   FermentationPoint,
   SimulationResult,
-} from "../../types/process";
+} from '../../types/process';
 
-const Plot = lazy(() => import("react-plotly.js"));
+const Plot = lazy(() => import('react-plotly.js'));
 
 const metrics = [
-  { key: "co2", label: "CO₂", unit: "L", colorToken: "--chart-1" },
-  { key: "vdk", label: "VDK", unit: "ppm", colorToken: "--chart-2" },
-  { key: "sugar", label: "Cukier", unit: "g/L", colorToken: "--chart-3" },
-  { key: "ethanol", label: "Etanol", unit: "g/L", colorToken: "--chart-4" },
+  { key: 'co2', label: 'CO₂', unit: 'L', colorToken: '--chart-1' },
+  { key: 'vdk', label: 'VDK', unit: 'ppm', colorToken: '--chart-2' },
+  { key: 'sugar', label: 'Cukier', unit: 'g/L', colorToken: '--chart-3' },
+  { key: 'ethanol', label: 'Etanol', unit: 'g/L', colorToken: '--chart-4' },
 ] as const;
 
-type MetricKey = (typeof metrics)[number]["key"];
+type MetricKey = (typeof metrics)[number]['key'];
 
 interface ProcessMetricsProps {
   simulation: SimulationResult | null;
@@ -36,16 +36,16 @@ function latestValue(
 
 export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
   const { isDarkMode } = useTheme();
-  const [activeMetric, setActiveMetric] = useState<MetricKey>("co2");
+  const [activeMetric, setActiveMetric] = useState<MetricKey>('co2');
   const points = simulation?.fermentation ?? [];
   const metric = metrics.find((item) => item.key === activeMetric) ?? metrics[0];
   const lastTime = points.at(-1)?.time;
   const metricColor = getThemeColor(metric.colorToken);
-  const chartLabelColor = getThemeColor("--chart-label");
-  const chartGridColor = getThemeColor("--chart-grid");
-  const chartAxisColor = getThemeColor("--chart-axis");
-  const chartHoverColor = getThemeColor("--chart-hover");
-  const chartHoverForeground = getThemeColor("--chart-hover-foreground");
+  const chartLabelColor = getThemeColor('--chart-label');
+  const chartGridColor = getThemeColor('--chart-grid');
+  const chartAxisColor = getThemeColor('--chart-axis');
+  const chartHoverColor = getThemeColor('--chart-hover');
+  const chartHoverForeground = getThemeColor('--chart-hover-foreground');
 
   return (
     <section className="panel-surface min-w-0 p-5 sm:p-7">
@@ -85,7 +85,7 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
                   {item.label}
                 </div>
                 <p className="mt-2 font-mono text-xl font-semibold tracking-tight text-foreground">
-                  {latestValue(points, item.key)?.toFixed(2) ?? "—"}
+                  {latestValue(points, item.key)?.toFixed(2) ?? '—'}
                   <span className="ml-1 text-xs font-normal text-muted-foreground">
                     {item.unit}
                   </span>
@@ -105,8 +105,8 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
                   aria-pressed={activeMetric === item.key}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     activeMetric === item.key
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                   key={item.key}
                   onClick={() => setActiveMetric(item.key)}
@@ -117,7 +117,7 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
               ))}
             </div>
             <span className="text-xs text-muted-foreground">
-              {points.length} punktów · {lastTime?.toFixed(0) ?? "—"} h
+              {points.length} punktów · {lastTime?.toFixed(0) ?? '—'} h
             </span>
           </div>
 
@@ -131,7 +131,7 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
             >
               <Plot
                 className="h-full w-full"
-                key={isDarkMode ? "dark" : "light"}
+                key={isDarkMode ? 'dark' : 'light'}
                 config={{
                   displaylogo: false,
                   displayModeBar: false,
@@ -141,11 +141,11 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
                   {
                     x: points.map((point) => point.time),
                     y: points.map((point) => point[activeMetric]),
-                    type: "scatter",
-                    mode: "lines",
+                    type: 'scatter',
+                    mode: 'lines',
                     name: metric.label,
-                    line: { color: metricColor, width: 3, shape: "spline" },
-                    fill: "tozeroy",
+                    line: { color: metricColor, width: 3, shape: 'spline' },
+                    fill: 'tozeroy',
                     fillcolor: `${metricColor}14`,
                     hovertemplate: `%{y:.2f} ${metric.unit}<extra>${metric.label}</extra>`,
                   },
@@ -153,10 +153,10 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
                 layout={{
                   autosize: true,
                   margin: { l: 54, r: 20, t: 18, b: 48 },
-                  paper_bgcolor: "rgba(0,0,0,0)",
-                  plot_bgcolor: "rgba(0,0,0,0)",
+                  paper_bgcolor: 'rgba(0,0,0,0)',
+                  plot_bgcolor: 'rgba(0,0,0,0)',
                   font: {
-                    family: "Inter, ui-sans-serif, system-ui, sans-serif",
+                    family: 'Inter, ui-sans-serif, system-ui, sans-serif',
                     color: chartLabelColor,
                     size: 11,
                   },
@@ -167,7 +167,7 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
                   },
                   xaxis: {
                     automargin: true,
-                    title: { text: "Czas fermentacji (h)", standoff: 8 },
+                    title: { text: 'Czas fermentacji (h)', standoff: 8 },
                     gridcolor: chartGridColor,
                     linecolor: chartAxisColor,
                     tickcolor: chartAxisColor,
@@ -184,7 +184,7 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
                     linecolor: chartAxisColor,
                     tickcolor: chartAxisColor,
                     zeroline: false,
-                    rangemode: activeMetric === "sugar" ? "tozero" : "normal",
+                    rangemode: activeMetric === 'sugar' ? 'tozero' : 'normal',
                     fixedrange: true,
                   },
                   showlegend: false,

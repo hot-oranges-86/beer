@@ -1,16 +1,16 @@
-import { BarrelIcon } from "../icons/BarrelIcon";
-import { useTheme } from "../../context/ThemeContext";
+import { BarrelIcon } from '../icons/BarrelIcon';
+import { useTheme } from '../../context/ThemeContext';
 
-export type ApiStatus = "connecting" | "connected" | "unavailable";
+export type ApiStatus = 'connecting' | 'connected' | 'unavailable';
 
 interface HeaderProps {
   apiStatus: ApiStatus;
 }
 
 const apiStatusLabels: Record<ApiStatus, string> = {
-  connecting: "Łączenie z API",
-  connected: "API połączone",
-  unavailable: "API niedostępne",
+  connecting: 'Łączenie z API',
+  connected: 'API połączone',
+  unavailable: 'API niedostępne',
 };
 
 function ThemeIcon({ isDarkMode }: { isDarkMode: boolean }) {
@@ -73,7 +73,7 @@ export function Header({ apiStatus }: HeaderProps) {
           <span aria-live="polite" className="api-status">
             <span
               className={`api-status__dot ${
-                apiStatus === "connected" ? "api-status__dot--ready" : ""
+                apiStatus === 'connected' ? 'api-status__dot--ready' : ''
               }`}
             />
             <span className="api-status__label">
@@ -82,17 +82,17 @@ export function Header({ apiStatus }: HeaderProps) {
           </span>
           <button
             aria-label={
-              isDarkMode ? "Włącz jasny motyw" : "Włącz ciemny motyw"
+              isDarkMode ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'
             }
             aria-pressed={isDarkMode}
             className="theme-toggle"
             onClick={toggleTheme}
-            title={isDarkMode ? "Włącz jasny motyw" : "Włącz ciemny motyw"}
+            title={isDarkMode ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
             type="button"
           >
             <ThemeIcon isDarkMode={isDarkMode} />
             <span className="theme-toggle__label">
-              {isDarkMode ? "Ciemny" : "Jasny"}
+              {isDarkMode ? 'Ciemny' : 'Jasny'}
             </span>
           </button>
         </div>

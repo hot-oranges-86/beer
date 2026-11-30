@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import { fetchRecipes, simulateFermentation } from "./api";
-import { MainContent } from "./components/dashboard/MainContent";
-import { Header, type ApiStatus } from "./components/layout/Header";
-import { ThemeProvider } from "./context/ThemeContext";
-import type { Recipe, RecipeName, SimulationResult } from "./types/process";
+import { useEffect, useState } from 'react';
+import { fetchRecipes, simulateFermentation } from './api';
+import { MainContent } from './components/dashboard/MainContent';
+import { Header, type ApiStatus } from './components/layout/Header';
+import { ThemeProvider } from './context/ThemeContext';
+import type { Recipe, RecipeName, SimulationResult } from './types/process';
 
 function App() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -30,7 +30,7 @@ function App() {
           setApiError(
             error instanceof Error
               ? error.message
-              : "Nie udało się połączyć z API.",
+              : 'Nie udało się połączyć z API.',
           );
         }
       })
@@ -62,7 +62,7 @@ function App() {
       setApiError(
         error instanceof Error
           ? error.message
-          : "Nie udało się wykonać symulacji.",
+          : 'Nie udało się wykonać symulacji.',
       );
     } finally {
       setIsSimulating(false);
@@ -76,10 +76,10 @@ function App() {
   }
 
   const apiStatus: ApiStatus = isLoadingRecipes
-    ? "connecting"
+    ? 'connecting'
     : recipes.length > 0
-      ? "connected"
-      : "unavailable";
+      ? 'connected'
+      : 'unavailable';
 
   return (
     <ThemeProvider>

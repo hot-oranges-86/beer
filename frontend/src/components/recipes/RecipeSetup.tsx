@@ -1,9 +1,9 @@
-import type { Recipe, RecipeName } from "../../types/process";
+import type { Recipe, RecipeName } from '../../types/process';
 
 const recipeLabels: Record<RecipeName, { name: string; detail: string }> = {
-  light: { name: "Lekkie", detail: "10° Blg" },
-  medium: { name: "Średnie", detail: "12° Blg" },
-  strong: { name: "Mocne", detail: "16° Blg" },
+  light: { name: 'Lekkie', detail: '10° Blg' },
+  medium: { name: 'Średnie', detail: '12° Blg' },
+  strong: { name: 'Mocne', detail: '16° Blg' },
 };
 
 interface RecipeSetupProps {
@@ -80,14 +80,16 @@ export function RecipeSetup({
               <span
                 className={`flex h-[4.25rem] w-[4.25rem] items-center justify-center rounded-full border transition ${
                   selected
-                    ? "border-primary bg-accent text-accent-foreground ring-4 ring-primary/15"
-                    : "border-border bg-muted text-muted-foreground group-hover:border-primary group-hover:text-primary"
+                    ? 'border-primary bg-accent text-accent-foreground ring-4 ring-primary/15'
+                    : 'border-border bg-muted text-muted-foreground group-hover:border-primary group-hover:text-primary'
                 }`}
               >
                 <BeerIcon />
               </span>
               <span
-                className={`text-sm font-semibold ${selected ? "text-foreground" : "text-secondary-foreground"}`}
+                className={`text-sm font-semibold ${
+                  selected ? 'text-foreground' : 'text-secondary-foreground'
+                }`}
               >
                 {label.name}
               </span>
