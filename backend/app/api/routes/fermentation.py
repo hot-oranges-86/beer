@@ -1,5 +1,3 @@
-"""Fermentation-process API routes."""
-
 from fastapi import APIRouter
 
 from ...schemas.fermentation import SimulationRequest, SimulationResult
