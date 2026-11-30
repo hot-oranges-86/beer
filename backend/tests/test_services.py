@@ -1,0 +1,176 @@
+import math
+import unittest
+
+from backend.app.services.actuator import calculate_coolant_flow
+from backend.app.services.control import calculate_pi_output
+from backend.app.services.fermentation import (
+    calculate_growth_rate,
+    calculate_mu_max,
+    calculate_process_derivatives,
+    calculate_vdk_reduction_rate,
+    simulate_fermentation,
+)
+from backend.app.services.measurements import calculate_measurements
+from backend.app.services.recipes import get_recipe
+
+
+class RecipeServiceTests(unittest.TestCase):
+    def test_get_recipe_returns_initial_sugar_for_each_recipe(self) -> None:
+        expected_sugar = {
+            "light": 72.0,
+            "medium": 88.0,
+            "strong": 120.0,
+        }
+
+        for recipe_name, initial_sugar in expected_sugar.items():
+            with self.subTest(recipe_name=recipe_name):
+                recipe = get_recipe(recipe_name)
+                self.assertEqual(recipe["name"], recipe_name)
+                self.assertEqual(recipe["initial_sugar"], initial_sugar)
+
+    def test_get_recipe_rejects_unknown_recipe(self) -> None:
+        with self.assertRaises(KeyError):
+            get_recipe("unknown")
+
+
+class FermentationServiceTests(unittest.TestCase):
+    def test_calculate_mu_max_uses_temperature_model(self) -> None:
+        expected = 1.41 * math.log(20.0) - 3.89
+
+        self.assertAlmostEqual(calculate_mu_max(20.0), expected)
+
+    def test_calculate_growth_rate_uses_monod_and_co2_factors(self) -> None:
+        temperature = 20.0
+        sugar = 50.0
+        co2 = 10.0
+        initial_sugar = 88.0
+        mu_max = 1.41 * math.log(temperature) - 3.89
+        expected = (
+            mu_max
+            * (sugar / (12.0 + sugar))
+            * (1.0 - co2 / (2.18 * initial_sugar))
+        )
+
+        result = calculate_growth_rate(temperature, sugar, co2, initial_sugar)
+
+        self.assertAlmostEqual(result, expected)
+
+    def test_calculate_vdk_reduction_rate_uses_temperature_polynomial(self) -> None:
+        expected = -0.0003 * 20.0**2 + 0.016 * 20.0 - 0.175
+
+        self.assertAlmostEqual(calculate_vdk_reduction_rate(20.0), expected)
+
+    def test_calculate_process_derivatives_returns_co2_and_vdk_rates(self) -> None:
+        state = {"co2": 10.0, "vdk": 0.5, "sugar": 50.0}
+        recipe = {"name": "medium", "initial_sugar": 88.0}
+        growth_rate = calculate_growth_rate(20.0, 50.0, 10.0, 88.0)
+        expected_co2_rate = growth_rate * 10.0
+        expected_vdk_rate = 0.0174 * expected_co2_rate - 0.025 * 0.5
+
+        derivatives = calculate_process_derivatives(state, 20.0, recipe)
+
+        self.assertAlmostEqual(derivatives["co2"], expected_co2_rate)
+        self.assertAlmostEqual(derivatives["vdk"], expected_vdk_rate)
+
+    def test_simulation_returns_time_series_for_chart(self) -> None:
+        request = {
+            "recipe_name": "light",
+            "duration_hours": 0.2,
+            "time_step_hours": 0.1,
+            "initial_temperature": 20.0,
+            "target_temperature": 20.0,
+            "initial_co2": 1.0,
+            "initial_vdk": 0.0,
+        }
+
+        points = simulate_fermentation(request)
+
+        self.assertEqual(points[0]["time"], 0.0)
+        self.assertAlmostEqual(points[-1]["time"], 0.2)
+        for point in points:
+            for key in ("temperature", "co2", "vdk", "sugar", "ethanol"):
+                with self.subTest(time=point["time"], key=key):
+                    self.assertIn(key, point)
+
+    def test_simulation_generates_co2_and_ethanol_over_time(self) -> None:
+        points = simulate_fermentation(
+            {
+                "recipe_name": "medium",
+                "duration_hours": 1.0,
+                "time_step_hours": 0.1,
+                "initial_temperature": 18.0,
+                "target_temperature": 20.0,
+                "initial_co2": 1.0,
+                "initial_vdk": 0.0,
+            }
+        )
+
+        self.assertGreater(points[-1]["co2"], points[0]["co2"])
+        self.assertGreater(points[-1]["ethanol"], points[0]["ethanol"])
+        self.assertEqual(points[-1]["temperature"], 20.0)
+
+    def test_simulation_rejects_non_positive_time_step(self) -> None:
+        with self.assertRaises(ValueError):
+            simulate_fermentation(
+                {
+                    "recipe_name": "light",
+                    "duration_hours": 1.0,
+                    "time_step_hours": 0.0,
+                }
+            )
+
+    def test_simulation_stops_when_vdk_falls_below_quality_threshold(self) -> None:
+        points = simulate_fermentation(
+            {
+                "recipe_name": "light",
+                "duration_hours": 100.0,
+                "time_step_hours": 8.0,
+                "target_temperature": 20.0,
+                "initial_co2": 0.0,
+                "initial_vdk": 0.11,
+            }
+        )
+
+        self.assertEqual(points[-1]["time"], 8.0)
+        self.assertLessEqual(points[-1]["vdk"], 0.1)
+
+
+class MeasurementServiceTests(unittest.TestCase):
+    def test_calculate_measurements_derives_sugar_and_ethanol_from_co2(self) -> None:
+        measurements = calculate_measurements(
+            co2=10.0,
+            initial_sugar=72.0,
+            initial_ethanol=0.0,
+        )
+
+        self.assertAlmostEqual(measurements["sugar"], 68.28)
+        self.assertAlmostEqual(measurements["ethanol"], 1.62)
+
+
+class ControlServiceTests(unittest.TestCase):
+    def test_calculate_pi_output_returns_error_output_and_integral(self) -> None:
+        result = calculate_pi_output(
+            target_temperature=21.0,
+            temperature=20.0,
+            integral_error=0.0,
+            dt=0.1,
+            parameters={"kp": 2.0, "tp": 0.1, "ti": 1.0},
+        )
+
+        self.assertAlmostEqual(result["error"], 1.0)
+        self.assertAlmostEqual(result["integral_error"], 1.0)
+        self.assertAlmostEqual(result["output"], 2.2)
+
+
+class ActuatorServiceTests(unittest.TestCase):
+    def test_calculate_coolant_flow_scales_controller_output(self) -> None:
+        flow = calculate_coolant_flow(
+            control_output=50.0,
+            parameters={"qg_max": 100.0, "u_max": 100.0},
+        )
+
+        self.assertAlmostEqual(flow, 50.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

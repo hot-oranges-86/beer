@@ -1,0 +1,20 @@
+{
+  "fermentation": {
+    "K_S_g_per_l": 12.0,
+    "Cp_max_l_per_g": 2.18,
+    "k_V_ppm_per_l": 0.0174,
+    "a_per_hour": 1.41,
+    "b_per_hour": -3.89,
+    "c_per_celsius_squared_hour": -0.0003,
+    "d_per_celsius_hour": 0.016,
+    "e_per_hour": -0.175
+  },
+  "measurements": {
+    "k_S_sugar_g_per_l_co2": 0.372,
+    "k_E_g_per_l_co2": 0.162,
+    "E_0_g_per_l": 0.0
+  },
+  "termination": {
+    "vdk_stop_threshold_ppm": 0.1
+  }
+}
