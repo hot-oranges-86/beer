@@ -1,4 +1,4 @@
-export type RecipeName = 'light' | 'medium' | 'strong'
+export type RecipeName = "light" | "medium" | "strong";
 
 export interface Recipe {
   name: RecipeName;
@@ -40,27 +40,19 @@ export interface SimulationResult {
 }
 
 export interface ProcessState {
-  temperature: number
-  co2: number
-  vdk: number
-  sugar: number
-  ethanol: number
+  temperature: number;
+  co2: number;
+  vdk: number;
+  sugar: number;
+  ethanol: number;
 }
 
-<<<<<<< Updated upstream
-export interface Recipe {
-  name: RecipeName
-  initialSugar: number
-}
-
-=======
->>>>>>> Stashed changes
 export interface ControlState {
-  targetTemperature: number
-  controlError: number
-  output: number
+  targetTemperature: number;
+  controlError: number;
+  output: number;
 }
 
 export interface ActuatorState {
-  coolantFlow: number
+  coolantFlow: number;
 }
