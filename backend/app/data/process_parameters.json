@@ -16,5 +16,54 @@
   },
   "termination": {
     "vdk_stop_threshold_ppm": 0.1
+  },
+  "thermal_general": {
+    "fermentation_heat_kj_per_l_co2": 2.1,
+    "ambient_temperature_c": 20.0,
+    "wort_volume_l": 30.0,
+    "specific_heat_capacity_kj_per_kg_c": 4.186,
+    "heat_transfer_coefficient_w_per_m2_c": 8.0,
+    "heat_transfer_area_m2": 0.55,
+    "maximum_cooling_power_w": 150.0,
+    "maximum_heating_power_w": 150.0
+  },
+  "thermal_light": {
+    "k_ferm_c_per_l_co2": 0.0161,
+    "k_ot_per_hour": 0.1213,
+    "k_chl_c_per_wh": 0.0276,
+    "thermal_capacity_kj_per_c": 130.6,
+    "wort_density_kg_per_l": 1.04,
+    "wort_mass_kg": 31.2
+  },
+  "thermal_medium": {
+    "k_ferm_c_per_l_co2": 0.016,
+    "k_ot_per_hour": 0.1204,
+    "k_chl_c_per_wh": 0.0274,
+    "thermal_capacity_kj_per_c": 131.61,
+    "wort_density_kg_per_l": 1.048,
+    "wort_mass_kg": 31.44
+  },
+  "thermal_strong": {
+    "k_ferm_c_per_l_co2": 0.0157,
+    "k_ot_per_hour": 0.1184,
+    "k_chl_c_per_wh": 0.0269,
+    "thermal_capacity_kj_per_c": 133.74,
+    "wort_density_kg_per_l": 1.065,
+    "wort_mass_kg": 31.95
+  },
+  "control": {
+    "kp": 2.0,
+    "ti_hours": 5.0,
+    "u_max": 10.0
+  },
+  "simulation": {
+    "initial_temperature_c": 19.0,
+    "initial_co2_l": 0.1,
+    "initial_vdk_ppm": 0.0,
+    "initial_time_hours": 0.0,
+    "time_step_hours": 0.1,
+    "max_duration_hours": 500.0,
+    "diacetyl_rest_start_hours": 96.0,
+    "diacetyl_rest_temperature_c": 21.0
   }
 }

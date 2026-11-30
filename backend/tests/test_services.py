@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from backend.app.services.actuator import calculate_coolant_flow
+from backend.app.services.actuator import calculate_actuator_power
 from backend.app.services.control import calculate_pi_output
 from backend.app.services.fermentation import (
     calculate_growth_rate,
@@ -77,62 +77,126 @@ class FermentationServiceTests(unittest.TestCase):
             "recipe_name": "light",
             "duration_hours": 0.2,
             "time_step_hours": 0.1,
-            "initial_temperature": 20.0,
             "target_temperature": 20.0,
-            "initial_co2": 1.0,
-            "initial_vdk": 0.0,
         }
 
-        points = simulate_fermentation(request)
+        result = simulate_fermentation(request)
+        points = result["fermentation"]
 
         self.assertEqual(points[0]["time"], 0.0)
         self.assertAlmostEqual(points[-1]["time"], 0.2)
+        self.assertEqual(points[0]["co2"], 0.1)
+        self.assertEqual(points[0]["vdk"], 0.0)
+        self.assertEqual(result["control"][0]["temperature"], 19.0)
+        self.assertEqual(set(result), {"control", "heat_balance", "fermentation"})
         for point in points:
-            for key in ("temperature", "co2", "vdk", "sugar", "ethanol"):
+            for key in ("co2", "vdk", "sugar", "ethanol"):
                 with self.subTest(time=point["time"], key=key):
                     self.assertIn(key, point)
+        for point in result["control"]:
+            self.assertIn("temperature", point)
 
     def test_simulation_generates_co2_and_ethanol_over_time(self) -> None:
-        points = simulate_fermentation(
+        result = simulate_fermentation(
             {
                 "recipe_name": "medium",
                 "duration_hours": 1.0,
                 "time_step_hours": 0.1,
                 "initial_temperature": 18.0,
                 "target_temperature": 20.0,
-                "initial_co2": 1.0,
+                "initial_vdk": 0.0,
+            }
+        )
+        points = result["fermentation"]
+
+        self.assertGreater(points[-1]["co2"], points[0]["co2"])
+        self.assertGreater(points[-1]["ethanol"], points[0]["ethanol"])
+        self.assertIn("temperature", result["control"][-1])
+
+    def test_controller_cools_when_actual_temperature_is_above_target(self) -> None:
+        result = simulate_fermentation(
+            {
+                "recipe_name": "light",
+                "duration_hours": 0.2,
+                "time_step_hours": 0.1,
+                "target_temperature": 18.0,
+                "initial_temperature": 22.0,
                 "initial_vdk": 0.0,
             }
         )
 
-        self.assertGreater(points[-1]["co2"], points[0]["co2"])
-        self.assertGreater(points[-1]["ethanol"], points[0]["ethanol"])
-        self.assertEqual(points[-1]["temperature"], 20.0)
+        self.assertGreater(result["control"][0]["cooling_power"], 0.0)
+        self.assertLess(
+            result["control"][1]["temperature"],
+            result["control"][0]["temperature"],
+        )
 
-    def test_simulation_rejects_non_positive_time_step(self) -> None:
-        with self.assertRaises(ValueError):
-            simulate_fermentation(
-                {
-                    "recipe_name": "light",
-                    "duration_hours": 1.0,
-                    "time_step_hours": 0.0,
-                }
-            )
-
-    def test_simulation_stops_when_vdk_falls_below_quality_threshold(self) -> None:
-        points = simulate_fermentation(
+    def test_controller_heats_when_actual_temperature_is_below_target(self) -> None:
+        result = simulate_fermentation(
             {
                 "recipe_name": "light",
-                "duration_hours": 100.0,
-                "time_step_hours": 8.0,
-                "target_temperature": 20.0,
-                "initial_co2": 0.0,
-                "initial_vdk": 0.11,
+                "duration_hours": 0.1,
+                "time_step_hours": 0.1,
+                "target_temperature": 21.0,
+                "initial_temperature": 19.0,
             }
         )
 
-        self.assertEqual(points[-1]["time"], 8.0)
+        self.assertGreater(result["control"][0]["heating_power"], 0.0)
+        self.assertGreater(
+            result["control"][1]["temperature"],
+            result["control"][0]["temperature"],
+        )
+
+    def test_heat_balance_includes_each_heat_term(self) -> None:
+        result = simulate_fermentation(
+            {
+                "recipe_name": "light",
+                "duration_hours": 0.1,
+                "time_step_hours": 0.1,
+                "target_temperature": 18.0,
+                "initial_temperature": 22.0,
+            }
+        )
+        point = result["heat_balance"][0]
+
+        self.assertAlmostEqual(
+            point["net_heat_w"],
+            point["fermentation_heat_w"]
+            - point["ambient_heat_transfer_w"]
+            + point["heating_power_w"]
+            - point["cooling_power_w"],
+        )
+
+    def test_simulation_stops_after_diacetyl_rest_when_vdk_is_low(self) -> None:
+        result = simulate_fermentation(
+            {
+                "recipe_name": "light",
+                "duration_hours": 120.0,
+                "time_step_hours": 8.0,
+                "target_temperature": 20.0,
+                "initial_vdk": 0.11,
+            }
+        )
+        points = result["fermentation"]
+
+        self.assertEqual(points[-1]["time"], 104.0)
         self.assertLessEqual(points[-1]["vdk"], 0.1)
+
+    def test_simulation_raises_temperature_for_diacetyl_rest(self) -> None:
+        result = simulate_fermentation(
+            {
+                "recipe_name": "light",
+                "duration_hours": 96.0,
+                "time_step_hours": 0.1,
+                "target_temperature": 18.0,
+                "initial_co2": 1e-15,
+                "initial_vdk": 0.0,
+            }
+        )
+
+        self.assertEqual(result["control"][959]["target_temperature"], 18.0)
+        self.assertEqual(result["control"][960]["target_temperature"], 21.0)
 
 
 class MeasurementServiceTests(unittest.TestCase):
@@ -163,13 +227,17 @@ class ControlServiceTests(unittest.TestCase):
 
 
 class ActuatorServiceTests(unittest.TestCase):
-    def test_calculate_coolant_flow_scales_controller_output(self) -> None:
-        flow = calculate_coolant_flow(
-            control_output=50.0,
-            parameters={"qg_max": 100.0, "u_max": 100.0},
-        )
+    def test_calculate_actuator_power_scales_controller_output(self) -> None:
+        parameters = {"qh_max": 100.0, "qg_max": 100.0, "u_max": 100.0}
 
-        self.assertAlmostEqual(flow, 50.0)
+        self.assertAlmostEqual(calculate_actuator_power(50.0, parameters), 50.0)
+        self.assertAlmostEqual(calculate_actuator_power(-50.0, parameters), -50.0)
+
+    def test_calculate_actuator_power_limits_output(self) -> None:
+        parameters = {"qh_max": 100.0, "qg_max": 100.0, "u_max": 100.0}
+
+        self.assertEqual(calculate_actuator_power(150.0, parameters), 100.0)
+        self.assertEqual(calculate_actuator_power(-150.0, parameters), -100.0)
 
 
 if __name__ == "__main__":

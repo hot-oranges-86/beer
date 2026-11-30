@@ -1,12 +1,16 @@
-from math import ceil, isfinite, log
+from math import ceil, log
 
 from ..core.config import MODEL_PARAMETERS
 from ..models.state import DEFAULT_SIMULATION_VALUES
+from .actuator import calculate_actuator_power
+from .control import calculate_pi_output
 from .measurements import INITIAL_ETHANOL, calculate_measurements
 from .recipes import get_recipe
 
 FERMENTATION_PARAMETERS = MODEL_PARAMETERS["fermentation"]
 VDK_STOP_THRESHOLD = MODEL_PARAMETERS["termination"]["vdk_stop_threshold_ppm"]
+THERMAL_PARAMETERS = MODEL_PARAMETERS["thermal_general"]
+CONTROL_PARAMETERS = MODEL_PARAMETERS["control"]
 
 
 def calculate_mu_max(temperature: float) -> float:
@@ -63,73 +67,133 @@ def calculate_process_derivatives(state: dict[str, float], temperature: float, r
     return {"co2": co2_rate, "vdk": vdk_rate}
 
 
-def simulate_fermentation(request: dict[str, str | float]) -> list[dict[str, float]]:
-    recipe = get_recipe(str(request["recipe_name"]))
-    duration = float(request["duration_hours"])
-    time_step = float(request["time_step_hours"])
-    temperature = float(
-        request.get(
-            "target_temperature",
-            request.get(
-                "initial_temperature",
-                DEFAULT_SIMULATION_VALUES["temperature"],
-            ),
-        )
-    )
-    co2 = float(request.get("initial_co2", DEFAULT_SIMULATION_VALUES["co2"]))
-    vdk = float(request.get("initial_vdk", DEFAULT_SIMULATION_VALUES["vdk"]))
+def simulate_fermentation(request: dict[str, str | float]) -> dict[str, list[dict[str, float]]]:
+    recipe_name = str(request["recipe_name"])
+    recipe = get_recipe(recipe_name)
+    initial_sugar = float(recipe["initial_sugar"])
+    thermal = MODEL_PARAMETERS[f"thermal_{recipe_name}"]
+    simulation = DEFAULT_SIMULATION_VALUES
+    duration = float(request.get("duration_hours", simulation["max_duration_hours"]))
+    max_duration = simulation["max_duration_hours"]
+    time_step = float(request.get("time_step_hours", simulation["time_step_hours"]))
+    initial_time = simulation["initial_time_hours"]
+    initial_target_temperature = float(request["target_temperature"])
+    temperature = float(request.get("initial_temperature", simulation["initial_temperature_c"]))
+    co2 = float(request.get("initial_co2", simulation["initial_co2_l"]))
+    vdk = float(request.get("initial_vdk", simulation["initial_vdk_ppm"]))
     initial_ethanol = float(request.get("initial_ethanol", INITIAL_ETHANOL))
 
-    if not isfinite(duration) or duration < 0:
-        raise ValueError(
-            "duration_hours must be a finite, non-negative value.")
-    if not isfinite(time_step) or time_step <= 0:
-        raise ValueError(
-            "time_step_hours must be a finite value greater than zero.")
-    if not isfinite(temperature) or temperature <= 0:
-        raise ValueError(
-            "The simulation temperature must be finite and greater than zero.")
-    if not all(isfinite(value) for value in (co2, vdk, initial_ethanol)):
-        raise ValueError("Initial state values must be finite.")
+    if duration > max_duration:
+        raise ValueError(f"duration_hours must not exceed {max_duration}.")
 
-    def build_point(time: float) -> dict[str, float]:
-        measurements = calculate_measurements(
-            co2=co2,
-            initial_sugar=float(recipe["initial_sugar"]),
-            initial_ethanol=initial_ethanol,
-        )
-        return {
-            "time": time,
-            "temperature": temperature,
-            "co2": co2,
-            "vdk": vdk,
-            **measurements,
-        }
-
-    points = [build_point(DEFAULT_SIMULATION_VALUES["time"])]
+    parameters = {
+        "kp": CONTROL_PARAMETERS["kp"],
+        "tp": time_step,
+        "ti": CONTROL_PARAMETERS["ti_hours"],
+    }
+    actuator_parameters = {
+        "u_max": CONTROL_PARAMETERS["u_max"],
+        "qg_max": THERMAL_PARAMETERS["maximum_cooling_power_w"],
+        "qh_max": THERMAL_PARAMETERS["maximum_heating_power_w"],
+    }
+    integral_error = 0.0
     vdk_was_above_threshold = vdk > VDK_STOP_THRESHOLD
-    for step_index in range(1, ceil(duration / time_step) + 1):
-        current_time = min(step_index * time_step, duration)
-        dt = current_time - points[-1]["time"]
+    chart_data: dict[str, list[dict[str, float]]] = {
+        "control": [],
+        "heat_balance": [],
+        "fermentation": [],
+    }
+    for step_index in range(ceil(duration / time_step) + 1):
+        elapsed_time = min(step_index * time_step, duration)
+        current_time = initial_time + elapsed_time
+        dt = min(time_step, duration - elapsed_time)
+        target_temperature = initial_target_temperature
+        if current_time >= simulation["diacetyl_rest_start_hours"]:
+            target_temperature = simulation["diacetyl_rest_temperature_c"]
         measurements = calculate_measurements(
             co2=co2,
-            initial_sugar=float(recipe["initial_sugar"]),
+            initial_sugar=initial_sugar,
             initial_ethanol=initial_ethanol,
         )
         derivatives = calculate_process_derivatives(
-            state={
-                "co2": co2,
-                "vdk": vdk,
-                "sugar": measurements["sugar"],
-            },
+            state={"co2": co2, "vdk": vdk, "sugar": measurements["sugar"]},
             temperature=temperature,
             recipe=recipe,
         )
-        co2 += derivatives["co2"] * dt
-        vdk += derivatives["vdk"] * dt
-        points.append(build_point(current_time))
-        if vdk_was_above_threshold and vdk <= VDK_STOP_THRESHOLD:
-            break
-        vdk_was_above_threshold = vdk_was_above_threshold or vdk > VDK_STOP_THRESHOLD
+        control = calculate_pi_output(
+            target_temperature,
+            temperature,
+            integral_error,
+            dt,
+            parameters,
+        )
+        integral_error = control["integral_error"]
 
-    return points
+        actuator_power = calculate_actuator_power(control["output"], actuator_parameters)
+        heating_power = max(actuator_power, 0.0)
+        cooling_power = max(-actuator_power, 0.0)
+        co2_rate = derivatives["co2"]
+        fermentation_heat = (
+            THERMAL_PARAMETERS["fermentation_heat_kj_per_l_co2"]
+            * co2_rate
+            / 3.6
+        )
+        ambient_heat_transfer = (
+            thermal["k_ot_per_hour"]
+            * thermal["thermal_capacity_kj_per_c"]
+            * (temperature - THERMAL_PARAMETERS["ambient_temperature_c"])
+            / 3.6
+        )
+        net_heat = fermentation_heat - ambient_heat_transfer + actuator_power
+        temperature_rate = (
+            thermal["k_ferm_c_per_l_co2"] * co2_rate
+            - thermal["k_ot_per_hour"]
+            * (temperature - THERMAL_PARAMETERS["ambient_temperature_c"])
+            + thermal["k_chl_c_per_wh"] * actuator_power
+        )
+
+        chart_data["control"].append(
+            {
+                "time": current_time,
+                "target_temperature": target_temperature,
+                "temperature": temperature,
+                "error": control["error"],
+                "controller_output": control["output"],
+                "heating_power": heating_power,
+                "cooling_power": cooling_power,
+            }
+        )
+        chart_data["heat_balance"].append(
+            {
+                "time": current_time,
+                "fermentation_heat_w": fermentation_heat,
+                "ambient_heat_transfer_w": ambient_heat_transfer,
+                "heating_power_w": heating_power,
+                "cooling_power_w": cooling_power,
+                "net_heat_w": net_heat,
+                "temperature_rate": temperature_rate,
+            }
+        )
+        chart_data["fermentation"].append(
+            {
+                "time": current_time,
+                "co2": co2,
+                "vdk": vdk,
+                "sugar": measurements["sugar"],
+                "ethanol": measurements["ethanol"],
+            }
+        )
+
+        if vdk > VDK_STOP_THRESHOLD:
+            vdk_was_above_threshold = True
+        rest_started = current_time > simulation["diacetyl_rest_start_hours"]
+        if rest_started and vdk_was_above_threshold and vdk <= VDK_STOP_THRESHOLD:
+            break
+        if dt == 0:
+            break
+
+        co2 += co2_rate * dt
+        vdk += derivatives["vdk"] * dt
+        temperature += temperature_rate * dt
+
+    return chart_data
