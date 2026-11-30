@@ -1,3 +1,3 @@
 export function ControlUnit() {
-  return null
+  return null;
 }
