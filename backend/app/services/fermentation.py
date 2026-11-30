@@ -22,7 +22,9 @@ def calculate_mu_max(temperature: float) -> float:
     )
 
 
-def calculate_growth_rate(temperature: float, sugar: float, co2: float, initial_sugar: float) -> float:
+def calculate_growth_rate(
+    temperature: float, sugar: float, co2: float, initial_sugar: float
+) -> float:
     saturation_constant = FERMENTATION_PARAMETERS["K_S_g_per_l"]
     if saturation_constant + sugar == 0:
         raise ValueError("Monod denominator must not be zero.")
@@ -51,7 +53,11 @@ def calculate_vdk_reduction_rate(temperature: float) -> float:
     )
 
 
-def calculate_process_derivatives(state: dict[str, float], temperature: float, recipe: dict[str, str | float]) -> dict[str, float]:
+def calculate_process_derivatives(
+    state: dict[str, float],
+    temperature: float,
+    recipe: dict[str, str | float],
+) -> dict[str, float]:
     co2 = state["co2"]
     vdk = state["vdk"]
     growth_rate = calculate_growth_rate(
@@ -61,24 +67,30 @@ def calculate_process_derivatives(state: dict[str, float], temperature: float, r
         initial_sugar=float(recipe["initial_sugar"]),
     )
     co2_rate = growth_rate * co2
-    vdk_rate = FERMENTATION_PARAMETERS["k_V_ppm_per_l"] * co2_rate - calculate_vdk_reduction_rate(
-        temperature
-    ) * vdk
+    vdk_rate = (
+        FERMENTATION_PARAMETERS["k_V_ppm_per_l"] * co2_rate
+        - calculate_vdk_reduction_rate(temperature) * vdk
+    )
     return {"co2": co2_rate, "vdk": vdk_rate}
 
 
-def simulate_fermentation(request: dict[str, str | float]) -> dict[str, list[dict[str, float]]]:
+def simulate_fermentation(
+    request: dict[str, str | float],
+) -> dict[str, list[dict[str, float]]]:
     recipe_name = str(request["recipe_name"])
     recipe = get_recipe(recipe_name)
     initial_sugar = float(recipe["initial_sugar"])
     thermal = MODEL_PARAMETERS[f"thermal_{recipe_name}"]
     simulation = DEFAULT_SIMULATION_VALUES
-    duration = float(request.get("duration_hours", simulation["max_duration_hours"]))
+    duration = float(request.get("duration_hours",
+                     simulation["max_duration_hours"]))
     max_duration = simulation["max_duration_hours"]
-    time_step = float(request.get("time_step_hours", simulation["time_step_hours"]))
+    time_step = float(request.get("time_step_hours",
+                      simulation["time_step_hours"]))
     initial_time = simulation["initial_time_hours"]
     initial_target_temperature = float(request["target_temperature"])
-    temperature = float(request.get("initial_temperature", simulation["initial_temperature_c"]))
+    temperature = float(request.get("initial_temperature",
+                        simulation["initial_temperature_c"]))
     co2 = float(request.get("initial_co2", simulation["initial_co2_l"]))
     vdk = float(request.get("initial_vdk", simulation["initial_vdk_ppm"]))
     initial_ethanol = float(request.get("initial_ethanol", INITIAL_ETHANOL))
@@ -129,7 +141,8 @@ def simulate_fermentation(request: dict[str, str | float]) -> dict[str, list[dic
         )
         integral_error = control["integral_error"]
 
-        actuator_power = calculate_actuator_power(control["output"], actuator_parameters)
+        actuator_power = calculate_actuator_power(
+            control["output"], actuator_parameters)
         heating_power = max(actuator_power, 0.0)
         cooling_power = max(-actuator_power, 0.0)
         co2_rate = derivatives["co2"]

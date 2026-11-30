@@ -1,5 +1,3 @@
-"""Recipe and initialization schemas."""
-
 from typing import Literal
 
 from pydantic import BaseModel

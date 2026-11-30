@@ -1,5 +1,3 @@
-"""Recipe and initialization API routes."""
-
 from fastapi import APIRouter
 
 from ...schemas.recipes import RecipeList

@@ -1,5 +1,3 @@
-"""Fermentation-process request and response schemas."""
-
 from pydantic import BaseModel, Field
 
 from ..models.state import DEFAULT_SIMULATION_VALUES
