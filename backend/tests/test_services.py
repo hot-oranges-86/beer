@@ -28,6 +28,10 @@ class RecipeServiceTests(unittest.TestCase):
                 self.assertEqual(recipe["name"], recipe_name)
                 self.assertEqual(recipe["initial_sugar"], initial_sugar)
 
+    def test_get_recipe_rejects_unknown_recipe(self) -> None:
+        with self.assertRaises(KeyError):
+            get_recipe("unknown")
+
 
 class FermentationServiceTests(unittest.TestCase):
     def test_calculate_mu_max_uses_temperature_model(self) -> None:
@@ -87,6 +91,48 @@ class FermentationServiceTests(unittest.TestCase):
             for key in ("temperature", "co2", "vdk", "sugar", "ethanol"):
                 with self.subTest(time=point["time"], key=key):
                     self.assertIn(key, point)
+
+    def test_simulation_generates_co2_and_ethanol_over_time(self) -> None:
+        points = simulate_fermentation(
+            {
+                "recipe_name": "medium",
+                "duration_hours": 1.0,
+                "time_step_hours": 0.1,
+                "initial_temperature": 18.0,
+                "target_temperature": 20.0,
+                "initial_co2": 1.0,
+                "initial_vdk": 0.0,
+            }
+        )
+
+        self.assertGreater(points[-1]["co2"], points[0]["co2"])
+        self.assertGreater(points[-1]["ethanol"], points[0]["ethanol"])
+        self.assertEqual(points[-1]["temperature"], 20.0)
+
+    def test_simulation_rejects_non_positive_time_step(self) -> None:
+        with self.assertRaises(ValueError):
+            simulate_fermentation(
+                {
+                    "recipe_name": "light",
+                    "duration_hours": 1.0,
+                    "time_step_hours": 0.0,
+                }
+            )
+
+    def test_simulation_stops_when_vdk_falls_below_quality_threshold(self) -> None:
+        points = simulate_fermentation(
+            {
+                "recipe_name": "light",
+                "duration_hours": 100.0,
+                "time_step_hours": 8.0,
+                "target_temperature": 20.0,
+                "initial_co2": 0.0,
+                "initial_vdk": 0.11,
+            }
+        )
+
+        self.assertEqual(points[-1]["time"], 8.0)
+        self.assertLessEqual(points[-1]["vdk"], 0.1)
 
 
 class MeasurementServiceTests(unittest.TestCase):
