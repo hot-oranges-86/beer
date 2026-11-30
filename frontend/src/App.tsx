@@ -1,5 +1,5 @@
-import { ProcessMetrics } from "./components/telemetry/ProcessMetrics";
-import { RecipeSetup } from "./components/recipes/RecipeSetup";
+import { ProcessMetrics } from './components/telemetry/ProcessMetrics'
+import { RecipeSetup } from './components/recipes/RecipeSetup'
 
 function App() {
   return (
@@ -7,7 +7,7 @@ function App() {
       <RecipeSetup />
       <ProcessMetrics />
     </main>
-  );
+  )
 }
 
-export default App;
+export default App

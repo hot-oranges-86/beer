@@ -1,3 +1,1 @@
-from ..core.config import MODEL_PARAMETERS
-
-DEFAULT_SIMULATION_VALUES = MODEL_PARAMETERS["simulation"]
+"""Fermentation and measurement state models."""
