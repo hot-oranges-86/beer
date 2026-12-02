@@ -113,7 +113,7 @@ export function RecipeSetup({
         className="flex items-center justify-between text-sm font-semibold text-foreground"
         htmlFor="target-temperature"
       >
-        Temperatura zadana
+        Temperatura pokoju
         <span className="rounded-lg bg-secondary px-2.5 py-1 font-mono text-sm text-secondary-foreground">
           {targetTemperature.toFixed(1)}°C
         </span>

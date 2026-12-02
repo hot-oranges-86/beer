@@ -88,6 +88,18 @@ LaTeX source:
 
 ## Getting started
 
+### Run with Docker
+
+Build and start the frontend and API from the repository root:
+
+```bash
+docker compose up --build
+```
+
+Open the app at [http://localhost:8080](http://localhost:8080). The API is also available directly at [http://localhost:8000](http://localhost:8000), with its OpenAPI documentation at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+Stop the containers with `Ctrl+C`, or run `docker compose down` in another terminal.
+
 ### Requirements
 
 - Python 3.11 or newer,
