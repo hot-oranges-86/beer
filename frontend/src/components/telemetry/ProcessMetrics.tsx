@@ -1,9 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
-import type {
-  FermentationPoint,
-  SimulationResult,
-} from '../../types/process';
+import type { SimulationResult } from '../../types/process';
 
 const Plot = lazy(() => import('react-plotly.js'));
 
@@ -12,9 +9,15 @@ const metrics = [
   { key: 'vdk', label: 'VDK', unit: 'ppm', colorToken: '--chart-2' },
   { key: 'sugar', label: 'Cukier', unit: 'g/L', colorToken: '--chart-3' },
   { key: 'ethanol', label: 'Etanol', unit: 'g/L', colorToken: '--chart-4' },
+  { key: 'temperature', label: 'Temperatura', unit: '°C', colorToken: '--chart-5' },
 ] as const;
 
 type MetricKey = (typeof metrics)[number]['key'];
+
+interface ChartPoint {
+  time: number;
+  value: number;
+}
 
 interface ProcessMetricsProps {
   simulation: SimulationResult | null;
@@ -26,19 +29,28 @@ function getThemeColor(token: string): string {
     .trim();
 }
 
-function latestValue(
-  points: FermentationPoint[],
+function getMetricPoints(
+  simulation: SimulationResult,
   key: MetricKey,
-): number | null {
-  const point = points.at(-1);
-  return point ? point[key] : null;
+): ChartPoint[] {
+  if (key === 'temperature') {
+    return simulation.control.map(({ time, temperature }) => ({
+      time,
+      value: temperature,
+    }));
+  }
+
+  return simulation.fermentation.map((point) => ({
+    time: point.time,
+    value: point[key],
+  }));
 }
 
 export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
   const { isDarkMode } = useTheme();
   const [activeMetric, setActiveMetric] = useState<MetricKey>('co2');
-  const points = simulation?.fermentation ?? [];
   const metric = metrics.find((item) => item.key === activeMetric) ?? metrics[0];
+  const points = simulation ? getMetricPoints(simulation, activeMetric) : [];
   const lastTime = points.at(-1)?.time;
   const metricColor = getThemeColor(metric.colorToken);
   const chartLabelColor = getThemeColor('--chart-label');
@@ -71,7 +83,7 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
 
       {simulation ? (
         <>
-          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
             {metrics.map((item) => (
               <div
                 className="rounded-2xl bg-muted px-4 py-3.5"
@@ -85,7 +97,9 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
                   {item.label}
                 </div>
                 <p className="mt-2 font-mono text-xl font-semibold tracking-tight text-foreground">
-                  {latestValue(points, item.key)?.toFixed(2) ?? '—'}
+                  {getMetricPoints(simulation, item.key)
+                    .at(-1)
+                    ?.value.toFixed(2) ?? '—'}
                   <span className="ml-1 text-xs font-normal text-muted-foreground">
                     {item.unit}
                   </span>
@@ -140,7 +154,7 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
                 data={[
                   {
                     x: points.map((point) => point.time),
-                    y: points.map((point) => point[activeMetric]),
+                    y: points.map((point) => point.value),
                     type: 'scatter',
                     mode: 'lines',
                     name: metric.label,
@@ -217,7 +231,7 @@ export function ProcessMetrics({ simulation }: ProcessMetricsProps) {
           </h3>
           <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
             Wybierz rodzaj piwa i uruchom symulację, aby zobaczyć przebieg CO₂,
-            VDK, cukru oraz etanolu.
+            VDK, cukru, etanolu oraz temperatury.
           </p>
         </div>
       )}
