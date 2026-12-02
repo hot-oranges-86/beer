@@ -6,7 +6,7 @@ from .recipes import RecipeName
 
 class SimulationRequest(BaseModel):
     recipe_name: RecipeName
-    target_temperature: float = Field(default=18.0, gt=0, le=30)
+    target_temperature: float = Field(default=18.0, ge=10, le=50)
     duration_hours: float = Field(
         default=240.0,
         gt=0,

@@ -1,6 +1,9 @@
 import math
 import unittest
 
+from pydantic import ValidationError
+
+from backend.app.schemas.fermentation import SimulationRequest
 from backend.app.services.actuator import calculate_actuator_power
 from backend.app.services.control import calculate_pi_output
 from backend.app.services.fermentation import (
@@ -33,6 +36,26 @@ class RecipeServiceTests(unittest.TestCase):
             get_recipe("unknown")
 
 
+class SimulationRequestTests(unittest.TestCase):
+    def test_target_temperature_accepts_range_limits(self) -> None:
+        for temperature in (10.0, 50.0):
+            with self.subTest(temperature=temperature):
+                request = SimulationRequest(
+                    recipe_name="light",
+                    target_temperature=temperature,
+                )
+                self.assertEqual(request.target_temperature, temperature)
+
+    def test_target_temperature_rejects_values_outside_range(self) -> None:
+        for temperature in (9.5, 50.5):
+            with self.subTest(temperature=temperature):
+                with self.assertRaises(ValidationError):
+                    SimulationRequest(
+                        recipe_name="light",
+                        target_temperature=temperature,
+                    )
+
+
 class FermentationServiceTests(unittest.TestCase):
     def test_calculate_mu_max_uses_temperature_model(self) -> None:
         expected = 1.41 * math.log(20.0) - 3.89
@@ -54,6 +77,11 @@ class FermentationServiceTests(unittest.TestCase):
         result = calculate_growth_rate(temperature, sugar, co2, initial_sugar)
 
         self.assertAlmostEqual(result, expected)
+
+    def test_calculate_growth_rate_does_not_become_negative_at_low_temperature(
+        self,
+    ) -> None:
+        self.assertEqual(calculate_growth_rate(5.0, 50.0, 10.0, 88.0), 0.0)
 
     def test_calculate_vdk_reduction_rate_uses_temperature_polynomial(self) -> None:
         expected = -0.0003 * 20.0**2 + 0.016 * 20.0 - 0.175
@@ -183,11 +211,11 @@ class FermentationServiceTests(unittest.TestCase):
         self.assertEqual(points[-1]["time"], 104.0)
         self.assertLessEqual(points[-1]["vdk"], 0.1)
 
-    def test_simulation_raises_temperature_for_diacetyl_rest(self) -> None:
+    def test_simulation_keeps_target_temperature_after_96_hours(self) -> None:
         result = simulate_fermentation(
             {
                 "recipe_name": "light",
-                "duration_hours": 96.0,
+                "duration_hours": 96.1,
                 "time_step_hours": 0.1,
                 "target_temperature": 18.0,
                 "initial_co2": 1e-15,
@@ -196,7 +224,8 @@ class FermentationServiceTests(unittest.TestCase):
         )
 
         self.assertEqual(result["control"][959]["target_temperature"], 18.0)
-        self.assertEqual(result["control"][960]["target_temperature"], 21.0)
+        self.assertEqual(result["control"][960]["target_temperature"], 18.0)
+        self.assertEqual(result["control"][961]["target_temperature"], 18.0)
 
 
 class MeasurementServiceTests(unittest.TestCase):

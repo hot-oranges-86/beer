@@ -113,16 +113,19 @@ export function RecipeSetup({
         className="flex items-center justify-between text-sm font-semibold text-foreground"
         htmlFor="target-temperature"
       >
-        Temperatura pokoju
+        Nastawa regulatora
         <span className="rounded-lg bg-secondary px-2.5 py-1 font-mono text-sm text-secondary-foreground">
           {targetTemperature.toFixed(1)}°C
         </span>
       </label>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Zadana temperatura fermentacji
+      </p>
       <input
         className="temperature-slider mt-4 w-full cursor-pointer"
         id="target-temperature"
-        max="22"
-        min="16"
+        max="50"
+        min="10"
         onChange={(event) =>
           onTargetTemperatureChange(Number(event.currentTarget.value))
         }
@@ -131,9 +134,24 @@ export function RecipeSetup({
         value={targetTemperature}
       />
       <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
-        <span>16°C</span>
-        <span>22°C</span>
+        <span>10°C</span>
+        <span>50°C</span>
       </div>
+      {targetTemperature < 19 || targetTemperature > 35 ? (
+        <p
+          aria-live="polite"
+          className="mt-3 rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2.5 text-xs leading-5 text-destructive"
+          role="status"
+        >
+          Nastawa poza bezpiecznym zakresem 19–35°C może zahamować lub
+          zaburzyć fermentację. Sprawdź przebieg CO₂, VDK i etanolu po
+          symulacji.
+        </p>
+      ) : (
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+          Bezpieczny zakres temperatury: 19–35°C.
+        </p>
+      )}
 
       <button
         className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"

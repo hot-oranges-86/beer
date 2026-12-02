@@ -32,7 +32,7 @@ def calculate_growth_rate(
         raise ValueError("initial_sugar must be greater than zero.")
 
     return (
-        calculate_mu_max(temperature)
+        max(0.0, calculate_mu_max(temperature))
         * (sugar / (saturation_constant + sugar))
         * (
             1.0
@@ -120,8 +120,6 @@ def simulate_fermentation(
         current_time = initial_time + elapsed_time
         dt = min(time_step, duration - elapsed_time)
         target_temperature = initial_target_temperature
-        if current_time >= simulation["diacetyl_rest_start_hours"]:
-            target_temperature = simulation["diacetyl_rest_temperature_c"]
         measurements = calculate_measurements(
             co2=co2,
             initial_sugar=initial_sugar,
