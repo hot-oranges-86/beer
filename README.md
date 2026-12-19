@@ -1,152 +1,52 @@
-# Beer Fermentation Simulator
+# Symulator fermentacji piwa
 
-An educational project created for the **Podstawy automatyki** course.
-The application allows users to select a beer type, adjust process parameters and observe a simulated fermentation process.
+Edukacyjny symulator fermentacji przygotowany w ramach przedmiotu **Podstawy automatyki**. Aplikacja modeluje regulację temperatury oraz zmiany parametrów brzeczki w czasie.
 
-![Fermentation block diagram](image.png)
+![Symulator fermentacji w jasnym motywie](dashboard-light.png)
 
-## Overview
+![Symulacja przy ekstremalnych ustawieniach temperatury](dashboard-extreme-settings.png)
 
-The simulator describes fermentation as a control system:
+## Funkcje
 
-- selecting a recipe and initial sugar concentration,
-- controlling wort temperature,
-- controlling coolant flow,
-- measuring temperature and CO₂ production,
-- monitoring VDK, sugar and alcohol concentrations,
-- presenting simulation results in charts.
+- Wybór jednej z trzech receptur: lekkiej, średniej lub mocnej.
+- Ustawianie temperatury początkowej brzeczki od 10 do 80°C oraz temperatury zadanej od 10 do 50°C.
+- Symulacja regulatora PI i układu grzania lub chłodzenia.
+- Wykresy CO₂, VDK, cukru, etanolu i temperatury.
+- Zakończenie symulacji po spełnieniu warunku redukcji VDK podczas przerwy diacetylowej.
 
-The model includes three beer types:
+## Uruchomienie
 
-| Beer type | Initial sugar `S₀` |
-|---|---:|
-| Light | 72 g/L |
-| Medium | 88 g/L |
-| Strong | 120 g/L |
-
-## Architecture
-
-### Frontend
-
-The React, TypeScript and Vite frontend contains components for recipes, fermentation, measurements, control, actuators and telemetry charts.
-
-### Backend
-
-The Python and FastAPI backend contains an API and services for:
-
-- recipes,
-- the fermentation process,
-- the PI controller,
-- the measurement system,
-- the actuator system,
-- time-based simulation.
-
-The complete model equations and variable descriptions are available in [info.tex](info.tex).
-
-## Model and equations
-
-The main equations describe:
-
-- CO₂ production,
-- VDK synthesis and reduction,
-- the relationship between temperature and maximum yeast metabolism,
-- the actual yeast growth rate,
-- sugar consumption and alcohol concentration,
-- control error and PI controller operation,
-- coolant flow as the actuator output.
-
-### System diagram
-
-Download the image directly:
-
-- [schematic.png](image.png)
-
-LaTeX source:
-
-- [info.tex](info.tex)
-
-## Project structure
-
-```text
-.
-├── backend/
-│   ├── app/
-│   │   ├── api/routes/
-│   │   ├── core/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   └── services/
-│   └── pyproject.toml
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   └── types/
-│   └── package.json
-├── image.png
-└── info.tex
-```
-
-## Getting started
-
-### Run with Docker
-
-Build and start the frontend and API from the repository root:
+Wymagany jest Docker z wtyczką Compose. W katalogu projektu uruchom:
 
 ```bash
 docker compose up --build
 ```
 
-Open the app at [http://localhost:8080](http://localhost:8080). The API is also available directly at [http://localhost:8000](http://localhost:8000), with its OpenAPI documentation at [http://localhost:8000/docs](http://localhost:8000/docs).
-
-Stop the containers with `Ctrl+C`, or run `docker compose down` in another terminal.
-
-### Requirements
-
-- Python 3.11 or newer,
-- Node.js and npm or Bun,
-- backend and frontend dependencies.
-
-### Backend
-
-From the `backend` directory:
+Aplikacja będzie dostępna pod adresem [localhost:8080](http://localhost:8080), a API pod [localhost:8000](http://localhost:8000). Zatrzymanie kontenerów:
 
 ```bash
-python -m pip install fastapi "uvicorn[standard]"
-uvicorn app.main:app --reload
+docker compose down
 ```
 
-The API is available by default at:
+## Model
 
-```text
-http://127.0.0.1:8000
-```
+Model obejmuje produkcję CO₂, powstawanie i redukcję VDK, zużycie cukru, produkcję etanolu oraz bilans cieplny procesu. Schemat regulatora i procesu:
 
-OpenAPI documentation:
+![Schemat blokowy modelu fermentacji](fermentation-block-diagram.png)
 
-```text
-http://127.0.0.1:8000/docs
-```
+Jest to model edukacyjny, nie instrukcja prowadzenia rzeczywistej fermentacji. Równania opisano w [info.tex](info.tex), a parametry w [backend/app/data/process_parameters.json](backend/app/data/process_parameters.json).
 
-### Frontend
+## API
 
-From the `frontend` directory:
+- `GET /api/recipes` zwraca dostępne receptury.
+- `POST /api/fermentation/simulate` uruchamia symulację.
 
-```bash
-npm install
-npm run dev
-```
+Interaktywna dokumentacja API jest dostępna pod [localhost:8000/docs](http://localhost:8000/docs).
 
-Alternatively, with Bun:
+## Technologie
 
-```bash
-bun install
-bun run dev
-```
+React, TypeScript, Vite, Tailwind CSS, Plotly, Python, FastAPI, Pydantic i Docker Compose.
 
-## Implementation status
+## Licencja
 
-The project contains the application structure, interface components and service/endpoint scaffolding. The calculation logic, frontend-backend integration and complete results presentation still require implementation.
-
-## License
-
-This project is released under the [Beerware License](LICENSE).
+[Beerware](LICENSE).

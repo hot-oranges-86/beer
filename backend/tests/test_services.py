@@ -159,6 +159,24 @@ class FermentationServiceTests(unittest.TestCase):
         self.assertGreater(points[-1]["ethanol"], points[0]["ethanol"])
         self.assertIn("temperature", result["control"][-1])
 
+    def test_simulation_handles_extreme_initial_temperature(self) -> None:
+        result = simulate_fermentation(
+            {
+                "recipe_name": "light",
+                "duration_hours": 240.0,
+                "time_step_hours": 0.5,
+                "initial_temperature": 80.0,
+                "target_temperature": 11.0,
+            }
+        )
+
+        self.assertTrue(
+            all(point["temperature"] > 0 for point in result["control"])
+        )
+        self.assertTrue(
+            all(math.isfinite(point["temperature"]) for point in result["control"])
+        )
+
     def test_controller_cools_when_actual_temperature_is_above_target(self) -> None:
         result = simulate_fermentation(
             {
@@ -271,6 +289,18 @@ class ControlServiceTests(unittest.TestCase):
         self.assertAlmostEqual(result["error"], 1.0)
         self.assertAlmostEqual(result["integral_error"], 1.0)
         self.assertAlmostEqual(result["output"], 2.2)
+
+    def test_pi_output_prevents_integral_windup_at_output_limit(self) -> None:
+        result = calculate_pi_output(
+            target_temperature=11.0,
+            temperature=80.0,
+            integral_error=0.0,
+            dt=0.5,
+            parameters={"kp": 2.0, "tp": 0.5, "ti": 5.0, "u_max": 10.0},
+        )
+
+        self.assertEqual(result["integral_error"], 0.0)
+        self.assertEqual(result["output"], -138.0)
 
 
 class ActuatorServiceTests(unittest.TestCase):

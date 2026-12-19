@@ -1,9 +1,9 @@
 import type { Recipe, RecipeName } from '../../types/process';
 
-const recipeLabels: Record<RecipeName, { name: string; detail: string }> = {
-  light: { name: 'Lekkie', detail: '10° Blg' },
-  medium: { name: 'Średnie', detail: '12° Blg' },
-  strong: { name: 'Mocne', detail: '16° Blg' },
+const recipeLabels: Record<RecipeName, string> = {
+  light: 'Lekkie',
+  medium: 'Średnie',
+  strong: 'Mocne',
 };
 
 interface RecipeSetupProps {
@@ -53,22 +53,22 @@ export function RecipeSetup({
   error,
 }: RecipeSetupProps) {
   return (
-    <aside className="panel-surface p-6 sm:p-7">
+    <aside className="panel-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
             Ustawienia procesu
           </p>
-          <h2 className="mt-2 text-xl font-bold tracking-tight text-foreground">
+          <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground">
             Wybierz piwo
           </h2>
         </div>
-        <span className="rounded-full bg-accent p-3 text-accent-foreground">
+        <span className="rounded-full bg-accent p-2 text-accent-foreground">
           <BeerIcon />
         </span>
       </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-2">
+      <div className="mt-3 grid grid-cols-3 gap-2">
         {recipes.map((recipe) => {
           const label = recipeLabels[recipe.name];
           const selected = selectedRecipe === recipe.name;
@@ -76,13 +76,13 @@ export function RecipeSetup({
           return (
             <button
               aria-pressed={selected}
-              className="group flex flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center transition hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="group flex flex-col items-center gap-1 rounded-2xl px-1 py-1 text-center transition hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               key={recipe.name}
               onClick={() => onSelectRecipe(recipe.name)}
               type="button"
             >
               <span
-                className={`flex h-[4.25rem] w-[4.25rem] items-center justify-center rounded-full border transition ${
+                className={`flex h-14 w-14 items-center justify-center rounded-full border transition ${
                   selected
                     ? 'border-primary bg-accent text-accent-foreground ring-4 ring-primary/15'
                     : 'border-border bg-muted text-muted-foreground group-hover:border-primary group-hover:text-primary'
@@ -95,7 +95,7 @@ export function RecipeSetup({
                   selected ? 'text-foreground' : 'text-secondary-foreground'
                 }`}
               >
-                {label.name}
+                {label}
               </span>
               <span className="text-[11px] text-muted-foreground">
                 {recipe.initial_sugar} g/L
@@ -105,13 +105,7 @@ export function RecipeSetup({
         })}
       </div>
 
-      {selectedRecipe && (
-        <p className="mt-4 rounded-xl bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">
-          {recipeLabels[selectedRecipe].detail} · początkowe stężenie cukru
-        </p>
-      )}
-
-      <div className="my-6 h-px bg-border" />
+      <div className="my-3 h-px bg-border" />
 
       <label
         className="flex items-center justify-between text-sm font-semibold text-foreground"
@@ -126,7 +120,7 @@ export function RecipeSetup({
         Temperatura brzeczki na początku symulacji
       </p>
       <input
-        className="temperature-slider mt-4 w-full cursor-pointer"
+        className="temperature-slider mt-2 w-full cursor-pointer"
         id="initial-temperature"
         max="80"
         min="10"
@@ -142,7 +136,7 @@ export function RecipeSetup({
         <span>80°C</span>
       </div>
 
-      <div className="my-6 h-px bg-border" />
+      <div className="my-3 h-px bg-border" />
 
       <label
         className="flex items-center justify-between text-sm font-semibold text-foreground"
@@ -157,7 +151,7 @@ export function RecipeSetup({
         Zadana temperatura fermentacji
       </p>
       <input
-        className="temperature-slider mt-4 w-full cursor-pointer"
+        className="temperature-slider mt-2 w-full cursor-pointer"
         id="target-temperature"
         max="50"
         min="10"
@@ -175,7 +169,7 @@ export function RecipeSetup({
       {targetTemperature < 19 || targetTemperature > 35 ? (
         <p
           aria-live="polite"
-          className="mt-3 rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2.5 text-xs leading-5 text-destructive"
+          className="mt-2 rounded-xl border border-destructive-border bg-destructive-surface px-2 py-2 text-xs leading-5 text-destructive"
           role="status"
         >
           Nastawa poza bezpiecznym zakresem 19–35°C może zahamować lub
@@ -183,13 +177,13 @@ export function RecipeSetup({
           symulacji.
         </p>
       ) : (
-        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">
           Bezpieczny zakres temperatury: 19–35°C.
         </p>
       )}
 
       <button
-        className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
         disabled={!selectedRecipe || isLoading}
         onClick={onSimulate}
         type="button"
@@ -217,7 +211,7 @@ export function RecipeSetup({
         </p>
       )}
 
-      <p className="mt-4 text-center text-xs leading-5 text-muted-foreground">
+      <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
         Model uwzględnia CO₂, VDK, cukier, etanol i przerwę diacetylową.
       </p>
     </aside>

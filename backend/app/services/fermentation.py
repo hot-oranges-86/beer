@@ -102,6 +102,7 @@ def simulate_fermentation(
         "kp": CONTROL_PARAMETERS["kp"],
         "tp": time_step,
         "ti": CONTROL_PARAMETERS["ti_hours"],
+        "u_max": CONTROL_PARAMETERS["u_max"],
     }
     actuator_parameters = {
         "u_max": CONTROL_PARAMETERS["u_max"],

@@ -13,6 +13,15 @@ def calculate_pi_output(
     output = proportional_gain * (
         error + (sample_period / integral_time) * updated_integral_error
     )
+    maximum_output = parameters.get("u_max")
+    if maximum_output is not None and (
+        (output > maximum_output and error > 0)
+        or (output < -maximum_output and error < 0)
+    ):
+        updated_integral_error = integral_error
+        output = proportional_gain * (
+            error + (sample_period / integral_time) * updated_integral_error
+        )
     return {
         "error": error,
         "output": output,

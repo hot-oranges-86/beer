@@ -19,13 +19,13 @@
 
 .site-header__inner {
   display: flex;
-  height: 4.5rem;
+  height: 3.5rem;
   align-items: center;
   justify-content: space-between;
 }
 
 .page-container {
-  padding-block: 2.5rem 3.5rem;
+  padding-block: 1.5rem 3.5rem;
 }
 
 .content-grid {
@@ -41,7 +41,7 @@
   }
 
   .page-container {
-    padding-block: 3.5rem 4rem;
+    padding-block: 2rem 4rem;
   }
 }
 
