@@ -37,6 +37,24 @@ class RecipeServiceTests(unittest.TestCase):
 
 
 class SimulationRequestTests(unittest.TestCase):
+    def test_initial_temperature_accepts_range_limits(self) -> None:
+        for temperature in (10.0, 80.0):
+            with self.subTest(temperature=temperature):
+                request = SimulationRequest(
+                    recipe_name="light",
+                    initial_temperature=temperature,
+                )
+                self.assertEqual(request.initial_temperature, temperature)
+
+    def test_initial_temperature_rejects_values_outside_range(self) -> None:
+        for temperature in (9.5, 80.5):
+            with self.subTest(temperature=temperature):
+                with self.assertRaises(ValidationError):
+                    SimulationRequest(
+                        recipe_name="light",
+                        initial_temperature=temperature,
+                    )
+
     def test_target_temperature_accepts_range_limits(self) -> None:
         for temperature in (10.0, 50.0):
             with self.subTest(temperature=temperature):

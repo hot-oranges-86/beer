@@ -23,6 +23,7 @@ export async function fetchRecipes(): Promise<Recipe[]> {
 export function simulateFermentation(
   recipeName: RecipeName,
   targetTemperature: number,
+  initialTemperature: number,
 ): Promise<SimulationResult> {
   return request<SimulationResult>("/api/fermentation/simulate", {
     method: "POST",
@@ -30,6 +31,7 @@ export function simulateFermentation(
     body: JSON.stringify({
       recipe_name: recipeName,
       target_temperature: targetTemperature,
+      initial_temperature: initialTemperature,
       duration_hours: 240,
       time_step_hours: 0.5,
     }),

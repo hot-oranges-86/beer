@@ -9,6 +9,7 @@ function App() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeName | null>(null);
   const [targetTemperature, setTargetTemperature] = useState(18);
+  const [initialTemperature, setInitialTemperature] = useState(19);
   const [simulation, setSimulation] = useState<SimulationResult | null>(null);
   const [isLoadingRecipes, setIsLoadingRecipes] = useState(true);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -56,6 +57,7 @@ function App() {
       const result = await simulateFermentation(
         selectedRecipe,
         targetTemperature,
+        initialTemperature,
       );
       setSimulation(result);
     } catch (error: unknown) {
@@ -90,11 +92,13 @@ function App() {
           isLoading={isSimulating || isLoadingRecipes}
           onSelectRecipe={handleSelectRecipe}
           onSimulate={handleSimulate}
+          onInitialTemperatureChange={setInitialTemperature}
           onTargetTemperatureChange={setTargetTemperature}
           recipes={recipes}
           selectedRecipe={selectedRecipe}
           simulation={simulation}
           targetTemperature={targetTemperature}
+          initialTemperature={initialTemperature}
         />
       </div>
     </ThemeProvider>

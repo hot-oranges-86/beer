@@ -12,6 +12,8 @@ interface RecipeSetupProps {
   onSelectRecipe: (recipe: RecipeName) => void;
   targetTemperature: number;
   onTargetTemperatureChange: (temperature: number) => void;
+  initialTemperature: number;
+  onInitialTemperatureChange: (temperature: number) => void;
   onSimulate: () => void;
   isLoading: boolean;
   error: string | null;
@@ -44,6 +46,8 @@ export function RecipeSetup({
   onSelectRecipe,
   targetTemperature,
   onTargetTemperatureChange,
+  initialTemperature,
+  onInitialTemperatureChange,
   onSimulate,
   isLoading,
   error,
@@ -106,6 +110,37 @@ export function RecipeSetup({
           {recipeLabels[selectedRecipe].detail} · początkowe stężenie cukru
         </p>
       )}
+
+      <div className="my-6 h-px bg-border" />
+
+      <label
+        className="flex items-center justify-between text-sm font-semibold text-foreground"
+        htmlFor="initial-temperature"
+      >
+        Temperatura początkowa
+        <span className="rounded-lg bg-secondary px-2.5 py-1 font-mono text-sm text-secondary-foreground">
+          {initialTemperature.toFixed(1)}°C
+        </span>
+      </label>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Temperatura brzeczki na początku symulacji
+      </p>
+      <input
+        className="temperature-slider mt-4 w-full cursor-pointer"
+        id="initial-temperature"
+        max="80"
+        min="10"
+        onChange={(event) =>
+          onInitialTemperatureChange(Number(event.currentTarget.value))
+        }
+        step="0.5"
+        type="range"
+        value={initialTemperature}
+      />
+      <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+        <span>10°C</span>
+        <span>80°C</span>
+      </div>
 
       <div className="my-6 h-px bg-border" />
 
